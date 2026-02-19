@@ -186,6 +186,9 @@ function startGame(genId) {
   qs('#answer-input').setAttribute('inputmode', gen.inputMode);
   qs('#answer-input').value = '';
   qs('#answer-input').className = 'answer-input';
+  qs('#answer-subscript').textContent = '';
+  qs('#multi-input-container').classList.add('hidden');
+  qs('.answer-wrapper').classList.remove('hidden');
   qs('#stat-best').textContent = '—';
   qs('#stat-slow').textContent = '—';
   qs('#stat-this').textContent = '0.0s';
@@ -213,6 +216,23 @@ function refreshGameProgress() {
 
   qs('#game-progress').textContent = `${g.index + 1} / ${g.problems.length}`;
   qs('#progress-fill').style.width  = `${g.progress() * 100}%`;
+  qs('#answer-subscript').textContent = prob.subscript ?? '';
+
+  if (prob.multiInput) {
+    qs('.answer-wrapper').classList.add('hidden');
+    const mi = qs('#multi-input-container');
+    mi.classList.remove('hidden');
+    mi.innerHTML = prob.multiInput.map((svg, i) => `
+      <div class="place-col">
+        <div class="place-icon">${svg}</div>
+        <input type="text" inputmode="numeric" class="place-input" maxlength="1" data-idx="${i}">
+      </div>
+    `).join('');
+    mi.querySelector('.place-input').focus();
+  } else {
+    qs('.answer-wrapper').classList.remove('hidden');
+    qs('#multi-input-container').classList.add('hidden');
+  }
 
   const qEl   = qs('#question');
   const diagEl = qs('#question-diagram');
@@ -287,16 +307,57 @@ answerInput.addEventListener('keydown', e => {
   e.preventDefault();
 });
 
+qs('#multi-input-container').addEventListener('input', e => {
+  if (!game || game.isDone() || inputLock) return;
+  const input = e.target;
+  if (!/^\d$/.test(input.value)) { input.value = ''; return; }
+
+  const inputs = Array.from(document.querySelectorAll('.place-input'));
+  const allFilled = inputs.every(i => i.value !== '');
+  const raw = inputs.map(i => i.value).join('');
+  const prob = game.currentProblem();
+
+  if (allFilled) {
+    if (isCorrect(raw, prob)) {
+      flashCorrect();
+    } else {
+      flashWrong();
+    }
+  } else if (input.value !== '') {
+    // Focus next box
+    const next = inputs[inputs.indexOf(input) + 1];
+    if (next) next.focus();
+  }
+});
+
+qs('#multi-input-container').addEventListener('keydown', e => {
+  if (e.key === 'Backspace' && e.target.value === '') {
+    const inputs = Array.from(document.querySelectorAll('.place-input'));
+    const prev = inputs[inputs.indexOf(e.target) - 1];
+    if (prev) { prev.focus(); prev.value = ''; }
+  }
+});
+
 function flashCorrect() {
   if (inputLock) return;
   inputLock = true;
 
-  answerInput.classList.add('state-correct');
+  const inputs = document.querySelectorAll('.place-input');
+  if (inputs.length) {
+    inputs.forEach(i => i.classList.add('state-correct'));
+  } else {
+    answerInput.classList.add('state-correct');
+  }
+  
   qs('#question').classList.add('state-correct');
   game.advance();
 
   setTimeout(() => {
-    answerInput.classList.remove('state-correct');
+    if (inputs.length) {
+      inputs.forEach(i => i.classList.remove('state-correct'));
+    } else {
+      answerInput.classList.remove('state-correct');
+    }
     answerInput.value = '';
     if (game.isDone()) {
       finishGame();
@@ -304,7 +365,6 @@ function flashCorrect() {
       refreshGameProgress();
       qs('#stat-this').textContent = '0.0s';
       inputLock = false;
-      answerInput.focus();
     }
   }, 140);
 }
@@ -312,12 +372,23 @@ function flashCorrect() {
 function flashWrong() {
   if (inputLock) return;
   inputLock = true;
-  answerInput.classList.add('state-wrong');
+  const inputs = document.querySelectorAll('.place-input');
+  if (inputs.length) {
+    inputs.forEach(i => i.classList.add('state-wrong'));
+  } else {
+    answerInput.classList.add('state-wrong');
+  }
+  
   setTimeout(() => {
-    answerInput.classList.remove('state-wrong');
-    answerInput.value = '';
+    if (inputs.length) {
+      inputs.forEach(i => { i.classList.remove('state-wrong'); i.value = ''; });
+      inputs[0].focus();
+    } else {
+      answerInput.classList.remove('state-wrong');
+      answerInput.value = '';
+      answerInput.focus();
+    }
     inputLock = false;
-    answerInput.focus();
   }, 160);
 }
 

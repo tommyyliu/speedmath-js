@@ -327,6 +327,11 @@ html, body {
   display: flex;
 }
 
+.answer-wrapper {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+}
 .answer-input {
   font-size: clamp(2rem, 7vw, 3.25rem);
   font-weight: 700;
@@ -341,6 +346,63 @@ html, body {
   caret-color: var(--accent);
   transition: border-color 0.1s, background 0.1s, color 0.1s;
   font-variant-numeric: tabular-nums;
+}
+.answer-subscript {
+  position: absolute;
+  left: calc(100% + 8px);
+  bottom: 8px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.multi-input-container {
+  display: flex;
+  gap: 1rem;
+}
+.multi-input-container.hidden { display: none; }
+.place-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+.place-icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.place-input {
+  font-size: 2.25rem;
+  font-weight: 700;
+  text-align: center;
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  width: 64px;
+  height: 64px;
+  outline: none;
+  caret-color: var(--accent);
+  transition: border-color 0.1s, background 0.1s, color 0.1s;
+}
+.place-input:focus { border-color: var(--accent); }
+.place-input.state-correct {
+  border-color: var(--green);
+  background: var(--green-dim);
+  color: var(--green);
+}
+.place-input.state-wrong {
+  border-color: var(--red);
+  background: var(--red-dim);
+  color: var(--red);
 }
 .answer-input:focus { border-color: var(--accent); }
 .answer-input.state-correct {

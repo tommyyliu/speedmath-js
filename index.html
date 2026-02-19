@@ -39,16 +39,20 @@
       <main class="game-main">
         <div id="question" class="question"></div>
         <div id="question-diagram" class="question-diagram"></div>
-        <input
-          id="answer-input"
-          class="answer-input"
-          type="text"
-          inputmode="numeric"
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="off"
-          spellcheck="false"
-        />
+        <div class="answer-wrapper">
+          <input
+            id="answer-input"
+            class="answer-input"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+          />
+          <span id="answer-subscript" class="answer-subscript"></span>
+        </div>
+        <div id="multi-input-container" class="multi-input-container hidden"></div>
         <div class="live-stats">
           <div class="live-stat">
             <span class="live-label">Best</span>
