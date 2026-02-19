@@ -2,7 +2,7 @@
  * main.js — UI layer: screen routing, event wiring, rendering.
  */
 
-import { generators, getGenerator, operations } from './generators.js';
+import { generators, getGenerator, operations, categories } from './generators.js';
 import { saveRun, getRecords, getAllBests }      from './records.js';
 import { Game }                                  from './game.js';
 
@@ -64,18 +64,13 @@ function isImpossible(raw, prob) {
 let game       = null;
 let currentId  = null;
 let inputLock  = false;
-let activeTab  = operations[0];
+let openCat    = categories[0].name;   // which accordion section is expanded
+let activeOps  = {};                   // per-category active operation pill
 
 // ─── HOME SCREEN ─────────────────────────────────────────────────────────────
 
 function renderHome() {
   const bests = getAllBests();
-
-  qs('#ops-tabs').innerHTML = operations.map(op => `
-    <button class="tab-btn${op === activeTab ? ' active' : ''}" data-op="${op}">${op}</button>
-  `).join('');
-
-  const visible = generators.filter(g => g.operation === activeTab);
 
   function cardHtml(g) {
     const best = bests[g.id];
@@ -88,33 +83,71 @@ function renderHome() {
     `;
   }
 
-  const hasPyramid = visible.length > 0 && visible.every(g => g.digits);
-  if (hasPyramid) {
-    const byRow = new Map();
-    for (const g of visible) {
-      const row = g.digits[0];
-      if (!byRow.has(row)) byRow.set(row, []);
-      byRow.get(row).push(g);
+  function renderCards(visible) {
+    const hasPyramid = visible.length > 0 && visible.every(g => g.digits);
+    if (hasPyramid) {
+      const byRow = new Map();
+      for (const g of visible) {
+        const row = g.digits[0];
+        if (!byRow.has(row)) byRow.set(row, []);
+        byRow.get(row).push(g);
+      }
+      const rows = [...byRow.keys()].sort((a, b) => a - b).map(row => `
+        <div class="pyramid-row">${byRow.get(row).map(cardHtml).join('')}</div>
+      `).join('');
+      return `<div class="pyramid">${rows}</div>`;
     }
-    const rows = [...byRow.keys()].sort((a, b) => a - b).map(row => `
-      <div class="pyramid-row">${byRow.get(row).map(cardHtml).join('')}</div>
-    `).join('');
-    qs('#sets-grid').innerHTML = `<div class="pyramid">${rows}</div>`;
-  } else {
-    qs('#sets-grid').innerHTML = visible.map(cardHtml).join('');
+    return `<div class="cards-flat">${visible.map(cardHtml).join('')}</div>`;
   }
 
+  const sections = categories.map(cat => {
+    const isOpen = cat.name === openCat;
+    const active = activeOps[cat.name] ?? cat.ops[0];
+    const visible = generators.filter(g => g.operation === active);
+
+    const pills = cat.ops.length > 1
+      ? `<div class="acc-pills">${cat.ops.map(op => `
+          <button class="pill${op === active ? ' active' : ''}" data-cat="${cat.name}" data-op="${op}">${op}</button>
+        `).join('')}</div>`
+      : '';
+
+    return `
+      <div class="acc-section${isOpen ? ' open' : ''}">
+        <button class="acc-header" data-cat="${cat.name}">
+          <span class="acc-title">${cat.name}</span>
+          <span class="acc-chevron"></span>
+        </button>
+        <div class="acc-body">
+          ${pills}
+          <div class="acc-cards">${renderCards(visible)}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  qs('#home-accordion').innerHTML = sections;
   showScreen('screen-home');
 }
 
-qs('#ops-tabs').addEventListener('click', e => {
-  const btn = e.target.closest('.tab-btn');
-  if (!btn) return;
-  activeTab = btn.dataset.op;
-  renderHome();
-});
+qs('#home-accordion').addEventListener('click', e => {
+  // Accordion header toggle
+  const header = e.target.closest('.acc-header');
+  if (header) {
+    const cat = header.dataset.cat;
+    openCat = openCat === cat ? null : cat;
+    renderHome();
+    return;
+  }
 
-qs('#sets-grid').addEventListener('click', e => {
+  // Operation pill
+  const pill = e.target.closest('.pill');
+  if (pill) {
+    activeOps[pill.dataset.cat] = pill.dataset.op;
+    renderHome();
+    return;
+  }
+
+  // Generator card
   const card = e.target.closest('.set-card');
   if (card) startGame(card.dataset.gen);
 });

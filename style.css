@@ -96,30 +96,74 @@ html, body {
   padding: 1.25rem;
 }
 
-/* tabs */
-.tabs {
+/* ── Accordion ── */
+.acc-section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+}
+.acc-header {
   display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  transition: color 0.12s, background 0.12s;
+}
+.acc-section.open .acc-header {
+  color: var(--text);
+  background: var(--card);
+}
+.acc-header:hover { color: var(--text); }
+.acc-chevron {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.2s;
+}
+.acc-section.open .acc-chevron { transform: rotate(45deg); }
+.acc-body {
+  display: none;
+  padding: 1rem;
+}
+.acc-section.open .acc-body { display: block; }
+
+/* Operation pills within accordion */
+.acc-pills {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
   flex-wrap: wrap;
 }
-.tab-btn {
-  padding: 0.45rem 1.1rem;
+.pill {
+  padding: 0.35rem 0.9rem;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 600;
   transition: color 0.12s, border-color 0.12s, background 0.12s;
 }
-.tab-btn.active {
+.pill.active {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
 }
-.tab-btn:hover:not(.active) {
+.pill:hover:not(.active) {
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -136,16 +180,14 @@ html, body {
   gap: 0.75rem;
 }
 
-/* Flat fallback grid (for operation types without `digits` metadata) */
-.sets-grid {
+/* Flat card grid (for operations without `digits` metadata) */
+.cards-flat {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   justify-content: center;
 }
-
-/* In the flat grid, cards stretch to fill available space */
-.sets-grid > .set-card {
+.cards-flat > .set-card {
   flex: 1 1 180px;
   max-width: 300px;
   width: auto;

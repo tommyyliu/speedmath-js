@@ -82,7 +82,7 @@ function rectSVG(w, h) {
   const [pL, pR, pT, pB] = [42, 18, 14, 36];
   const [cx, cy] = [rw + pL + pR, rh + pT + pB];
   const [rx, ry] = [pL, pT];
-  return `<svg viewBox="0 0 ${cx} ${cy}" style="${SVG_STYLE}">
+  return `<svg viewBox="0 0 ${cx} ${cy}" width="${cx}" height="${cy}" style="${SVG_STYLE}">
     <rect x="${rx}" y="${ry}" width="${rw}" height="${rh}"
       fill="rgba(240,101,41,0.1)" stroke="#f06529" stroke-width="2.5" rx="3"/>
     <text x="${rx + rw/2}" y="${ry + rh + 26}" text-anchor="middle" ${SVG_FONT}>${w}</text>
@@ -103,7 +103,7 @@ function triSVG(base, height) {
   const [ox, oy] = [pL, pT];
   const pts = `${ox},${oy+rh} ${ox+rb},${oy+rh} ${ox},${oy}`;
   const m = 10; // right-angle marker size
-  return `<svg viewBox="0 0 ${cx} ${cy}" style="${SVG_STYLE}">
+  return `<svg viewBox="0 0 ${cx} ${cy}" width="${cx}" height="${cy}" style="${SVG_STYLE}">
     <polygon points="${pts}"
       fill="rgba(240,101,41,0.1)" stroke="#f06529" stroke-width="2.5" stroke-linejoin="round"/>
     <path d="M${ox+m},${oy+rh} L${ox+m},${oy+rh-m} L${ox},${oy+rh-m}"
@@ -427,6 +427,12 @@ export const generators = [
 ];
 
 export const operations = [...new Set(generators.map(g => g.operation))];
+
+export const categories = [
+  { name: 'Arithmetic',       ops: ['Addition', 'Subtraction', 'Multiplication', 'Division'] },
+  { name: 'Number Sense',     ops: ['Fractions', 'Rounding', 'Exponents', 'Order of Ops', 'Missing Number'] },
+  { name: 'Shapes & Measure', ops: ['Geometry'] },
+];
 
 export function getGenerator(id) {
   return generators.find(g => g.id === id) ?? null;
