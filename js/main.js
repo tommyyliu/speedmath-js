@@ -1,0 +1,367 @@
+/**
+ * main.js — UI layer: screen routing, event wiring, rendering.
+ */
+
+import { generators, getGenerator, operations } from './generators.js';
+import { saveRun, getRecords, getAllBests }      from './records.js';
+import { Game }                                  from './game.js';
+
+// ─── Helpers ────────────────────────────────────────────────────────────────
+
+function fmt(ms) {
+  if (ms == null) return '—';
+  if (ms < 10000) return `${(ms / 1000).toFixed(1)}s`;
+  const s = ms / 1000;
+  const m = Math.floor(s / 60);
+  const r = (s % 60).toFixed(1).padStart(4, '0');
+  return `${m}:${r}`;
+}
+
+function starsHtml(n) {
+  return Array.from({ length: 5 }, (_, i) =>
+    i < n ? '★' : '<span class="star-empty">★</span>',
+  ).join('');
+}
+
+function qs(sel) { return document.querySelector(sel); }
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ─── Answer checking ──────────────────────────────────────────────────────────
+
+/**
+ * Returns true if the raw input string is a correct answer for the problem.
+ * Uses the generator's custom verify() if provided, otherwise falls back to
+ * strict numeric equality.
+ */
+function isCorrect(raw, prob) {
+  if (typeof game?.generator?.verify === 'function') {
+    return game.generator.verify(raw, prob.answer);
+  }
+  const n = Number(raw);
+  return !isNaN(n) && n === prob.answer;
+}
+
+/**
+ * Returns true if the input is already long enough that it can't possibly
+ * become correct by adding more digits. Only applies to standard numeric
+ * generators (those without a custom verify).
+ */
+function isImpossible(raw, prob) {
+  if (typeof game?.generator?.verify === 'function') return false;
+  const n = Number(raw);
+  if (isNaN(n)) return true;
+  const typed  = raw.replace('-', '').length;
+  const needed = Math.abs(prob.answer).toString().length;
+  return typed >= needed;
+}
+
+// ─── Session state ───────────────────────────────────────────────────────────
+
+let game       = null;
+let currentId  = null;
+let inputLock  = false;
+let activeTab  = operations[0];
+
+// ─── HOME SCREEN ─────────────────────────────────────────────────────────────
+
+function renderHome() {
+  const bests = getAllBests();
+
+  qs('#ops-tabs').innerHTML = operations.map(op => `
+    <button class="tab-btn${op === activeTab ? ' active' : ''}" data-op="${op}">${op}</button>
+  `).join('');
+
+  const visible = generators.filter(g => g.operation === activeTab);
+
+  function cardHtml(g) {
+    const best = bests[g.id];
+    return `
+      <div class="set-card" data-gen="${g.id}">
+        <div class="set-card-name">${g.name}</div>
+        <div class="set-card-stars">${starsHtml(best?.stars ?? 0)}</div>
+        <div class="set-card-best">${best ? fmt(best.totalMs) : 'No runs yet'}</div>
+      </div>
+    `;
+  }
+
+  const hasPyramid = visible.length > 0 && visible.every(g => g.digits);
+  if (hasPyramid) {
+    const byRow = new Map();
+    for (const g of visible) {
+      const row = g.digits[0];
+      if (!byRow.has(row)) byRow.set(row, []);
+      byRow.get(row).push(g);
+    }
+    const rows = [...byRow.keys()].sort((a, b) => a - b).map(row => `
+      <div class="pyramid-row">${byRow.get(row).map(cardHtml).join('')}</div>
+    `).join('');
+    qs('#sets-grid').innerHTML = `<div class="pyramid">${rows}</div>`;
+  } else {
+    qs('#sets-grid').innerHTML = visible.map(cardHtml).join('');
+  }
+
+  showScreen('screen-home');
+}
+
+qs('#ops-tabs').addEventListener('click', e => {
+  const btn = e.target.closest('.tab-btn');
+  if (!btn) return;
+  activeTab = btn.dataset.op;
+  renderHome();
+});
+
+qs('#sets-grid').addEventListener('click', e => {
+  const card = e.target.closest('.set-card');
+  if (card) startGame(card.dataset.gen);
+});
+
+qs('#btn-records').addEventListener('click', () => renderRecords());
+
+// ─── GAME SCREEN ─────────────────────────────────────────────────────────────
+
+function startGame(genId) {
+  const gen = getGenerator(genId);
+  if (!gen) return;
+
+  if (game) game.stop();
+  inputLock = false;
+  currentId = genId;
+  game      = new Game(gen);
+  game.prepare();
+
+  qs('#game-set-name').textContent = gen.name;
+  qs('#answer-input').setAttribute('inputmode', gen.inputMode);
+  qs('#answer-input').value = '';
+  qs('#answer-input').className = 'answer-input';
+  qs('#stat-best').textContent = '—';
+  qs('#stat-slow').textContent = '—';
+  qs('#stat-this').textContent = '0.0s';
+
+  refreshGameProgress();
+  showScreen('screen-game');
+  qs('#answer-input').focus();
+
+  game.start((totalMs, probMs) => {
+    qs('#game-timer').textContent = fmt(totalMs);
+    if (!inputLock) qs('#stat-this').textContent = fmt(probMs);
+  });
+}
+
+/**
+ * Render the current problem into the game screen.
+ * Handles three cases:
+ *   - Plain text question (prob.html absent)
+ *   - Question with diagram: prompt text above, SVG below
+ */
+function refreshGameProgress() {
+  const g    = game;
+  const prob = g.currentProblem();
+  if (!prob) return;
+
+  qs('#game-progress').textContent = `${g.index + 1} / ${g.problems.length}`;
+  qs('#progress-fill').style.width  = `${g.progress() * 100}%`;
+
+  const qEl   = qs('#question');
+  const diagEl = qs('#question-diagram');
+
+  if (prob.html) {
+    // Prompt text (smaller) + diagram below
+    qEl.textContent = prob.prompt ?? prob.question;
+    qEl.className   = 'question has-diagram';
+    // prob.html comes only from our own generators — not user input
+    diagEl.innerHTML = prob.html;
+    diagEl.classList.add('visible');
+  } else {
+    // Standard: big expression text
+    qEl.textContent = prob.prompt ?? prob.question;
+    qEl.className   = 'question';
+    diagEl.innerHTML = '';
+    diagEl.classList.remove('visible');
+  }
+
+  const { best, slow } = g.liveStats();
+  qs('#stat-best').textContent = fmt(best);
+  qs('#stat-slow').textContent = fmt(slow);
+}
+
+qs('#btn-quit').addEventListener('click', () => {
+  if (game) game.stop();
+  game = null;
+  renderHome();
+});
+
+// ─── Answer input ─────────────────────────────────────────────────────────────
+
+const answerInput = qs('#answer-input');
+
+answerInput.addEventListener('input', () => {
+  if (!game || game.isDone() || inputLock) return;
+  const raw  = answerInput.value;
+  if (raw === '' || raw === '-') return;
+
+  const prob = game.currentProblem();
+
+  if (isCorrect(raw, prob)) {
+    flashCorrect();
+  } else if (isImpossible(raw, prob)) {
+    flashWrong();
+  }
+});
+
+answerInput.addEventListener('keydown', e => {
+  if (['Backspace','Delete','ArrowLeft','ArrowRight','Tab','Home','End'].includes(e.key)) return;
+  if (/^\d$/.test(e.key)) return;
+
+  if (e.key === '-' && answerInput.value.length === 0) {
+    const prob = game?.currentProblem();
+    if (!prob || prob.answer >= 0) { e.preventDefault(); return; }
+    return;
+  }
+
+  if (e.key === 'Enter') {
+    if (inputLock) return;
+    const raw  = answerInput.value.trim();
+    if (!raw || raw === '-') return;
+    const prob = game?.currentProblem();
+    if (!prob) return;
+    isCorrect(raw, prob) ? flashCorrect() : flashWrong();
+    return;
+  }
+
+  // Allow decimal point — some generators may produce decimal answers
+  if (e.key === '.') return;
+
+  e.preventDefault();
+});
+
+function flashCorrect() {
+  if (inputLock) return;
+  inputLock = true;
+
+  answerInput.classList.add('state-correct');
+  qs('#question').classList.add('state-correct');
+  game.advance();
+
+  setTimeout(() => {
+    answerInput.classList.remove('state-correct');
+    answerInput.value = '';
+    if (game.isDone()) {
+      finishGame();
+    } else {
+      refreshGameProgress();
+      qs('#stat-this').textContent = '0.0s';
+      inputLock = false;
+      answerInput.focus();
+    }
+  }, 140);
+}
+
+function flashWrong() {
+  if (inputLock) return;
+  inputLock = true;
+  answerInput.classList.add('state-wrong');
+  setTimeout(() => {
+    answerInput.classList.remove('state-wrong');
+    answerInput.value = '';
+    inputLock = false;
+    answerInput.focus();
+  }, 160);
+}
+
+// ─── RESULTS SCREEN ──────────────────────────────────────────────────────────
+
+function finishGame() {
+  game.stop();
+
+  const totalMs   = game.totalMs();
+  const avgMs     = game.avgMs();
+  const stars     = game.computeStars();
+  const isNewBest = saveRun(currentId, totalMs, avgMs, stars);
+
+  qs('#results-set-name').textContent = game.generator.name;
+  qs('#stars-row').innerHTML          = starsHtml(stars);
+  qs('#res-total').textContent        = fmt(totalMs);
+  qs('#res-avg').textContent          = fmt(avgMs);
+  qs('#new-best-badge').classList.toggle('hidden', !isNewBest);
+
+  const { fastest, slowest } = game.breakdown(5);
+
+  // Results list always uses the compact `question` label, not the prompt
+  qs('#fastest-list').innerHTML = fastest.map(p => `
+    <li><span class="prob-q">${p.question}</span><span class="prob-t">${fmt(p.timeMs)}</span></li>
+  `).join('');
+  qs('#slowest-list').innerHTML = slowest.map(p => `
+    <li><span class="prob-q">${p.question}</span><span class="prob-t">${fmt(p.timeMs)}</span></li>
+  `).join('');
+
+  showScreen('screen-results');
+}
+
+qs('#btn-play-again').addEventListener('click', () => startGame(currentId));
+qs('#btn-back-home').addEventListener('click', () => { game = null; renderHome(); });
+qs('#btn-view-records').addEventListener('click', () => renderRecords(currentId));
+
+// ─── RECORDS SCREEN ──────────────────────────────────────────────────────────
+
+function renderRecords(preselect = null) {
+  const select = qs('#records-select');
+  select.innerHTML = generators.map(g => `
+    <option value="${g.id}"${g.id === preselect ? ' selected' : ''}>${g.operation}: ${g.name}</option>
+  `).join('');
+
+  renderRecordsContent(preselect ?? generators[0].id);
+  showScreen('screen-records');
+
+  const fresh = select.cloneNode(true);
+  select.parentNode.replaceChild(fresh, select);
+  fresh.addEventListener('change', e => renderRecordsContent(e.target.value));
+}
+
+function renderRecordsContent(genId) {
+  const rec = getRecords(genId);
+  const el  = qs('#records-content');
+
+  if (!rec?.best) {
+    el.innerHTML = `<p style="color:var(--muted);text-align:center;padding:2rem">No runs recorded yet.</p>`;
+    return;
+  }
+
+  const { best, runs } = rec;
+  el.innerHTML = `
+    <div class="record-best-card">
+      <div class="record-best-label">Personal Best</div>
+      <div class="record-best-row">
+        <div>
+          <div class="record-best-time">${fmt(best.totalMs)}</div>
+          <div class="record-best-avg">${fmt(best.avgMs)} per problem</div>
+        </div>
+        <div class="record-best-stars">${starsHtml(best.stars)}</div>
+      </div>
+    </div>
+    <table class="runs-table">
+      <thead>
+        <tr><th>Date</th><th>Total</th><th>Avg / prob</th><th>Stars</th></tr>
+      </thead>
+      <tbody>
+        ${runs.map(r => `
+          <tr>
+            <td>${new Date(r.date).toLocaleDateString()}</td>
+            <td>${fmt(r.totalMs)}</td>
+            <td>${fmt(r.avgMs)}</td>
+            <td style="color:var(--star)">${'★'.repeat(r.stars)}${'<span style="color:var(--star-empty)">★</span>'.repeat(5 - r.stars)}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+qs('#btn-back-from-records').addEventListener('click', () => renderHome());
+
+// ─── Boot ────────────────────────────────────────────────────────────────────
+
+renderHome();
