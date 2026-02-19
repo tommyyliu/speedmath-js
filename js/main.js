@@ -2,7 +2,7 @@
  * main.js — UI layer: screen routing, event wiring, rendering.
  */
 
-import { generators, getGenerator, operations, categories } from './generators.js';
+import { generators, getGenerator, operations, categories, archiveCategories } from './generators.js';
 import { saveRun, getRecords, getAllBests }      from './records.js';
 import { Game }                                  from './game.js';
 
@@ -66,10 +66,11 @@ let currentId  = null;
 let inputLock  = false;
 let openCat    = categories[0].name;   // which accordion section is expanded
 let activeOps  = {};                   // per-category active operation pill
+let returnTo   = renderHome;           // function to call when leaving game/results
 
-// ─── HOME SCREEN ─────────────────────────────────────────────────────────────
+// ─── Accordion builder (shared by home & archive) ───────────────────────────
 
-function renderHome() {
+function buildAccordionHtml(catList) {
   const bests = getAllBests();
 
   function cardHtml(g) {
@@ -100,7 +101,7 @@ function renderHome() {
     return `<div class="cards-flat">${visible.map(cardHtml).join('')}</div>`;
   }
 
-  const sections = categories.map(cat => {
+  return catList.map(cat => {
     const isOpen = cat.name === openCat;
     const active = activeOps[cat.name] ?? cat.ops[0];
     const visible = generators.filter(g => g.operation === active);
@@ -124,35 +125,50 @@ function renderHome() {
       </div>
     `;
   }).join('');
+}
 
-  qs('#home-accordion').innerHTML = sections;
+function wireAccordion(el, rerender) {
+  el.addEventListener('click', e => {
+    const header = e.target.closest('.acc-header');
+    if (header) {
+      const cat = header.dataset.cat;
+      openCat = openCat === cat ? null : cat;
+      rerender();
+      return;
+    }
+    const pill = e.target.closest('.pill');
+    if (pill) {
+      activeOps[pill.dataset.cat] = pill.dataset.op;
+      rerender();
+      return;
+    }
+    const card = e.target.closest('.set-card');
+    if (card) { returnTo = rerender; startGame(card.dataset.gen); }
+  });
+}
+
+// ─── HOME SCREEN ─────────────────────────────────────────────────────────────
+
+function renderHome() {
+  qs('#home-accordion').innerHTML = buildAccordionHtml(categories);
   showScreen('screen-home');
 }
 
-qs('#home-accordion').addEventListener('click', e => {
-  // Accordion header toggle
-  const header = e.target.closest('.acc-header');
-  if (header) {
-    const cat = header.dataset.cat;
-    openCat = openCat === cat ? null : cat;
-    renderHome();
-    return;
-  }
-
-  // Operation pill
-  const pill = e.target.closest('.pill');
-  if (pill) {
-    activeOps[pill.dataset.cat] = pill.dataset.op;
-    renderHome();
-    return;
-  }
-
-  // Generator card
-  const card = e.target.closest('.set-card');
-  if (card) startGame(card.dataset.gen);
-});
+wireAccordion(qs('#home-accordion'), renderHome);
 
 qs('#btn-records').addEventListener('click', () => renderRecords());
+qs('#btn-more').addEventListener('click', () => renderArchive());
+
+// ─── ARCHIVE SCREEN ──────────────────────────────────────────────────────────
+
+function renderArchive() {
+  qs('#archive-accordion').innerHTML = buildAccordionHtml(archiveCategories);
+  showScreen('screen-archive');
+}
+
+wireAccordion(qs('#archive-accordion'), renderArchive);
+
+qs('#btn-back-from-archive').addEventListener('click', () => renderHome());
 
 // ─── GAME SCREEN ─────────────────────────────────────────────────────────────
 
@@ -224,7 +240,7 @@ function refreshGameProgress() {
 qs('#btn-quit').addEventListener('click', () => {
   if (game) game.stop();
   game = null;
-  renderHome();
+  returnTo();
 });
 
 // ─── Answer input ─────────────────────────────────────────────────────────────
@@ -335,7 +351,7 @@ function finishGame() {
 }
 
 qs('#btn-play-again').addEventListener('click', () => startGame(currentId));
-qs('#btn-back-home').addEventListener('click', () => { game = null; renderHome(); });
+qs('#btn-back-home').addEventListener('click', () => { game = null; returnTo(); });
 qs('#btn-view-records').addEventListener('click', () => renderRecords(currentId));
 
 // ─── RECORDS SCREEN ──────────────────────────────────────────────────────────

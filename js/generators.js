@@ -396,7 +396,343 @@ for (let d1 = 1; d1 <= 4; d1++)
   for (let d2 = 1; d2 <= d1; d2++)
     DIGIT_COMBOS.push([d1, d2]);
 
+// ═══════════════════════════════════════════════════════════════════════════
+// COUNTING
+// ═══════════════════════════════════════════════════════════════════════════
+
+function blocksSVG(n) {
+  const size = 28;
+  const gap  = 6;
+  const pad  = 12;
+  const totalW = n === 0 ? 60 : n * size + (n - 1) * gap;
+  const cx = totalW + pad * 2;
+  const cy = size + pad * 2;
+
+  if (n === 0) {
+    return `<svg viewBox="0 0 ${cx} ${cy}" width="${cx}" height="${cy}" style="${SVG_STYLE}">
+      <text x="${cx / 2}" y="${cy / 2 + 1}" text-anchor="middle" dominant-baseline="middle"
+        font-size="13" font-weight="600" font-family="-apple-system,system-ui,sans-serif"
+        fill="#6868a0">none</text>
+    </svg>`;
+  }
+
+  const blocks = Array.from({ length: n }, (_, i) => {
+    const x = pad + i * (size + gap);
+    return `<rect x="${x}" y="${pad}" width="${size}" height="${size}"
+      fill="rgba(240,101,41,0.25)" stroke="#f06529" stroke-width="2" rx="4"/>`;
+  }).join('');
+
+  return `<svg viewBox="0 0 ${cx} ${cy}" width="${cx}" height="${cy}" style="${SVG_STYLE}">
+    ${blocks}
+  </svg>`;
+}
+
+function labeledBlocksSVG(n) {
+  const size = 28;
+  const gap  = 6;
+  const pad  = 12;
+  const totalW = n === 0 ? 60 : n * size + (n - 1) * gap;
+  const cx = totalW + pad * 2;
+  const cy = size + pad * 2;
+
+  if (n === 0) {
+    return `<svg viewBox="0 0 ${cx} ${cy}" width="${cx}" height="${cy}" style="${SVG_STYLE}">
+      <text x="${cx / 2}" y="${cy / 2 + 1}" text-anchor="middle" dominant-baseline="middle"
+        font-size="13" font-weight="600" font-family="-apple-system,system-ui,sans-serif"
+        fill="#6868a0">none</text>
+    </svg>`;
+  }
+
+  const blocks = Array.from({ length: n }, (_, i) => {
+    const x = pad + i * (size + gap);
+    return `<rect x="${x}" y="${pad}" width="${size}" height="${size}"
+      fill="rgba(240,101,41,0.25)" stroke="#f06529" stroke-width="2" rx="4"/>
+    <text x="${x + size / 2}" y="${pad + size / 2 + 1}" text-anchor="middle" dominant-baseline="middle"
+      font-size="13" font-weight="700" font-family="-apple-system,system-ui,sans-serif"
+      fill="#ededff">${i + 1}</text>`;
+  }).join('');
+
+  return `<svg viewBox="0 0 ${cx} ${cy}" width="${cx}" height="${cy}" style="${SVG_STYLE}">
+    ${blocks}
+  </svg>`;
+}
+
+const countBlocksIntro = {
+  id:         'count-blocks-intro',
+  operation:  'Counting',
+  name:       'Blocks Intro',
+  inputMode:  'numeric',
+  count:      10,
+  ordered:    true,
+  thresholds: [3000, 5000, 8000, 12000],
+  pool() {
+    return Array.from({ length: 10 }, (_, n) => ({
+      question: `${n} blocks`,
+      prompt:   'How many blocks?',
+      answer:   n,
+      html:     labeledBlocksSVG(n),
+    }));
+  },
+  generate() {
+    const n = randInt(0, 9);
+    return { question: `${n} blocks`, prompt: 'How many blocks?', answer: n, html: labeledBlocksSVG(n) };
+  },
+};
+
+const countBlocks09 = {
+  id:         'count-blocks-09',
+  operation:  'Counting',
+  name:       'Blocks 0–9',
+  inputMode:  'numeric',
+  count:      10,
+  thresholds: [2000, 3000, 4500, 7000],
+  pool() {
+    return Array.from({ length: 10 }, (_, n) => ({
+      question: `${n} blocks`,
+      prompt:   'How many blocks?',
+      answer:   n,
+      html:     blocksSVG(n),
+    }));
+  },
+  generate() {
+    const n = randInt(0, 9);
+    return { question: `${n} blocks`, prompt: 'How many blocks?', answer: n, html: blocksSVG(n) };
+  },
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// GROUPING
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Draw `total` blocks with every `groupSize` blocks circled together.
+ * @param {number}  total          Total block count
+ * @param {number}  groupSize      Blocks per group
+ * @param {boolean} labelGroups    Number each group (intro mode)
+ * @param {boolean} labelRemainder Number leftover blocks (remainder intro mode)
+ */
+function groupingSVG(total, groupSize, labelGroups, labelRemainder = false) {
+  const size    = 26;
+  const gap     = 5;      // gap between blocks within a group
+  const groupGap = 18;    // gap between groups
+  const pad     = 16;
+  const labelH  = labelGroups ? 20 : 0;  // extra height for labels above groups
+
+  const numGroups  = Math.floor(total / groupSize);
+  const remainder  = total % groupSize;
+
+  // Calculate total width
+  // Each group: groupSize blocks + (groupSize-1) inner gaps
+  // Groups separated by groupGap, then remainder blocks after
+  const groupW     = groupSize * size + (groupSize - 1) * gap;
+  let totalW = 0;
+  if (numGroups > 0) {
+    totalW += numGroups * groupW + (numGroups - 1) * groupGap;
+  }
+  if (remainder > 0) {
+    if (numGroups > 0) totalW += groupGap;
+    totalW += remainder * size + (remainder - 1) * gap;
+  }
+  if (totalW === 0) totalW = 60;
+
+  const cx = totalW + pad * 2;
+  const cy = size + pad * 2 + labelH + 8; // 8 extra for circle padding
+
+  const groupOutlinePad = 5;
+  const els = [];
+  let curX = pad;
+
+  // Draw groups
+  for (let g = 0; g < numGroups; g++) {
+    // Group outline
+    const outlineX = curX - groupOutlinePad;
+    const outlineY = pad + labelH - groupOutlinePad;
+    const outlineW = groupW + groupOutlinePad * 2;
+    const outlineH = size + groupOutlinePad * 2;
+    els.push(`<rect x="${outlineX}" y="${outlineY}" width="${outlineW}" height="${outlineH}"
+      fill="none" stroke="#6868a0" stroke-width="1.5" rx="10" stroke-dasharray="4 3"/>`);
+
+    // Group label
+    if (labelGroups) {
+      els.push(`<text x="${curX + groupW / 2}" y="${pad + labelH - groupOutlinePad - 5}"
+        text-anchor="middle" font-size="12" font-weight="700"
+        font-family="-apple-system,system-ui,sans-serif" fill="#f06529">${g + 1}</text>`);
+    }
+
+    // Blocks in this group
+    for (let b = 0; b < groupSize; b++) {
+      els.push(`<rect x="${curX}" y="${pad + labelH}" width="${size}" height="${size}"
+        fill="rgba(240,101,41,0.25)" stroke="#f06529" stroke-width="2" rx="4"/>`);
+      curX += size + gap;
+    }
+    curX += groupGap - gap; // replace last inner gap with group gap
+  }
+
+  // Draw remainder blocks (no circle, different color)
+  for (let r = 0; r < remainder; r++) {
+    els.push(`<rect x="${curX}" y="${pad + labelH}" width="${size}" height="${size}"
+      fill="rgba(100,100,180,0.15)" stroke="#6868a0" stroke-width="1.5" rx="4"/>`);
+    if (labelRemainder) {
+      els.push(`<text x="${curX + size / 2}" y="${pad + labelH + size / 2 + 1}"
+        text-anchor="middle" dominant-baseline="middle"
+        font-size="13" font-weight="700" font-family="-apple-system,system-ui,sans-serif"
+        fill="#ededff">${r + 1}</text>`);
+    }
+    curX += size + gap;
+  }
+
+  const grpStyle = `max-width:min(520px,92vw);max-height:200px`;
+  return `<svg viewBox="0 0 ${cx} ${cy}" width="${cx}" height="${cy}" style="${grpStyle}">
+    ${els.join('\n    ')}
+  </svg>`;
+}
+
+/**
+ * Build the pool of grouping problems.
+ * Group sizes 2-5, totals from groupSize to groupSize*5+4 (small enough to be visual).
+ */
+function groupingPool(mode, labelGroups, labelRemainder = false) {
+  const problems = [];
+  for (const gs of [2, 3, 4, 5]) {
+    // totals that produce 1-4 groups, with 0 to gs-1 remainder
+    for (let numG = 1; numG <= 4; numG++) {
+      for (let rem = 0; rem < gs; rem++) {
+        const total = numG * gs + rem;
+        if (total > 20) continue;  // keep it visual
+        // For remainder mode, skip problems with 0 remainder when labeling
+        // (nothing to label / answer is always 0 — not interesting for intro)
+        if (mode === 'remainder' && rem === 0 && labelRemainder) continue;
+        const answer  = mode === 'groups' ? numG : rem;
+        const qLabel  = `${total} in ${gs}s → ${mode === 'groups' ? numG + 'g' : rem + 'r'}`;
+        const prompt  = mode === 'groups'
+          ? `How many groups of ${gs}?`
+          : `How many left over?`;
+        problems.push({
+          question: qLabel,
+          prompt,
+          answer,
+          html: groupingSVG(total, gs, labelGroups, labelRemainder),
+        });
+      }
+    }
+  }
+  return problems;
+}
+
+const groupsIntro = {
+  id:         'groups-intro',
+  operation:  'Grouping',
+  name:       'Groups Intro',
+  inputMode:  'numeric',
+  count:      10,
+  thresholds: [3000, 5000, 8000, 12000],
+  pool()     { return groupingPool('groups', true); },
+  generate() { return randItem(this.pool()); },
+};
+
+const groupsCount = {
+  id:         'groups-count',
+  operation:  'Grouping',
+  name:       'Count the Groups',
+  inputMode:  'numeric',
+  count:      10,
+  thresholds: [2500, 4000, 6000, 9000],
+  pool()     { return groupingPool('groups', false); },
+  generate() { return randItem(this.pool()); },
+};
+
+const groupsRemainderIntro = {
+  id:         'groups-remainder-intro',
+  operation:  'Grouping',
+  name:       'Left Over Intro',
+  inputMode:  'numeric',
+  count:      10,
+  thresholds: [3000, 5000, 8000, 12000],
+  pool()     { return groupingPool('remainder', false, true); },
+  generate() { return randItem(this.pool()); },
+};
+
+const groupsRemainder = {
+  id:         'groups-remainder',
+  operation:  'Grouping',
+  name:       'Left Over',
+  inputMode:  'numeric',
+  count:      10,
+  thresholds: [2500, 4000, 6000, 9000],
+  pool()     { return groupingPool('remainder', false); },
+  generate() { return randItem(this.pool()); },
+};
+
+function plainBlocksSVG(n) {
+  const size = 26;
+  const gap  = 5;
+  const pad  = 16;
+  const totalW = n * size + (n - 1) * gap;
+  const cx = totalW + pad * 2;
+  const cy = size + pad * 2;
+  const blocks = Array.from({ length: n }, (_, i) => {
+    const x = pad + i * (size + gap);
+    return `<rect x="${x}" y="${pad}" width="${size}" height="${size}"
+      fill="rgba(240,101,41,0.25)" stroke="#f06529" stroke-width="2" rx="4"/>`;
+  }).join('');
+  const style = `max-width:min(520px,92vw);max-height:200px`;
+  return `<svg viewBox="0 0 ${cx} ${cy}" width="${cx}" height="${cy}" style="${style}">
+    ${blocks}
+  </svg>`;
+}
+
+function ungroupedPool(mode) {
+  const problems = [];
+  for (const gs of [2, 3, 4, 5]) {
+    for (let numG = 1; numG <= 4; numG++) {
+      for (let rem = 0; rem < gs; rem++) {
+        const total = numG * gs + rem;
+        if (total > 20) continue;
+        const answer = mode === 'groups' ? numG : rem;
+        const qLabel = `${total} ÷ ${gs} → ${mode === 'groups' ? numG + 'g' : rem + 'r'}`;
+        const prompt = mode === 'groups'
+          ? `How many groups of ${gs}?`
+          : `Groups of ${gs} — how many left over?`;
+        problems.push({ question: qLabel, prompt, answer, html: plainBlocksSVG(total) });
+      }
+    }
+  }
+  return problems;
+}
+
+const ungroupedCount = {
+  id:         'ungrouped-count',
+  operation:  'Grouping',
+  name:       'Group Them',
+  inputMode:  'numeric',
+  count:      10,
+  thresholds: [4000, 6000, 9000, 14000],
+  pool()     { return ungroupedPool('groups'); },
+  generate() { return randItem(this.pool()); },
+};
+
+const ungroupedRemainder = {
+  id:         'ungrouped-remainder',
+  operation:  'Grouping',
+  name:       'Find the Remainder',
+  inputMode:  'numeric',
+  count:      10,
+  thresholds: [4000, 6000, 9000, 14000],
+  pool()     { return ungroupedPool('remainder'); },
+  generate() { return randItem(this.pool()); },
+};
+
 export const generators = [
+  countBlocksIntro,
+  countBlocks09,
+
+  groupsIntro,
+  groupsCount,
+  groupsRemainderIntro,
+  groupsRemainder,
+  ungroupedCount,
+  ungroupedRemainder,
+
   ...DIGIT_COMBOS.map(([d1, d2]) => makeAddition(d1, d2)),
   ...DIGIT_COMBOS.map(([d1, d2]) => makeSubtraction(d1, d2)),
   ...DIGIT_COMBOS.map(([d1, d2]) => makeMultiplication(d1, d2)),
@@ -429,6 +765,11 @@ export const generators = [
 export const operations = [...new Set(generators.map(g => g.operation))];
 
 export const categories = [
+  { name: 'Counting',         ops: ['Counting'] },
+  { name: 'Grouping',         ops: ['Grouping'] },
+];
+
+export const archiveCategories = [
   { name: 'Arithmetic',       ops: ['Addition', 'Subtraction', 'Multiplication', 'Division'] },
   { name: 'Number Sense',     ops: ['Fractions', 'Rounding', 'Exponents', 'Order of Ops', 'Missing Number'] },
   { name: 'Shapes & Measure', ops: ['Geometry'] },

@@ -13,7 +13,10 @@
     <div id="screen-home" class="screen">
       <header class="home-header">
         <h1 class="logo">Speed Math</h1>
-        <button id="btn-records" class="btn btn-ghost">Records</button>
+        <div class="home-header-actions">
+          <button id="btn-more" class="btn btn-ghost">More</button>
+          <button id="btn-records" class="btn btn-ghost">Records</button>
+        </div>
       </header>
       <main class="home-main">
         <div id="home-accordion"></div>
@@ -112,6 +115,18 @@
           <select id="records-select"></select>
         </div>
         <div id="records-content"></div>
+      </main>
+    </div>
+
+    <!-- ══════════════════════════════ ARCHIVE ═════════════════════════════ -->
+    <div id="screen-archive" class="screen">
+      <header class="page-header">
+        <button id="btn-back-from-archive" class="btn btn-ghost btn-icon">←</button>
+        <span class="page-header-title">More Practice</span>
+        <span style="width:2.5rem"></span>
+      </header>
+      <main class="home-main">
+        <div id="archive-accordion"></div>
       </main>
     </div>
 

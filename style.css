@@ -89,6 +89,10 @@ html, body {
   letter-spacing: -0.5px;
   color: var(--accent);
 }
+.home-header-actions {
+  display: flex;
+  gap: 0.25rem;
+}
 
 .home-main {
   flex: 1;

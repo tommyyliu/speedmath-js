@@ -30,10 +30,11 @@ export class Game {
 
     if (typeof this.generator.pool === 'function') {
       const pool = this.generator.pool();
-      // Fisher-Yates shuffle (in-place on a fresh array)
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
+      if (!this.generator.ordered) {
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
       }
       this.problems = pool.slice(0, Math.min(count, pool.length));
     } else {
