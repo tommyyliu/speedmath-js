@@ -2,9 +2,9 @@
  * main.js — UI layer: screen routing, event wiring, rendering.
  */
 
-import { generators, getGenerator, operations, categories, archiveCategories } from './generators.js';
-import { saveRun, getRecords, getAllBests }      from './records.js';
-import { Game }                                  from './game.js';
+import { generators, getGenerator, operations, categories, archiveCategories } from './generators.js?v=20260220-9';
+import { saveRun, getRecords, getAllBests }      from './records.js?v=20260220-9';
+import { Game }                                  from './game.js?v=20260220-9';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -188,7 +188,7 @@ function startGame(genId) {
   qs('#answer-input').className = 'answer-input';
   qs('#answer-subscript').textContent = '';
   qs('#multi-input-container').classList.add('hidden');
-  qs('.answer-wrapper').classList.remove('hidden');
+  qs('.answer-wrapper').style.display = '';
   qs('#stat-best').textContent = '—';
   qs('#stat-slow').textContent = '—';
   qs('#stat-this').textContent = '0.0s';
@@ -219,7 +219,7 @@ function refreshGameProgress() {
   qs('#answer-subscript').textContent = prob.subscript ?? '';
 
   if (prob.multiInput) {
-    qs('.answer-wrapper').classList.add('hidden');
+    qs('.answer-wrapper').style.display = 'none';
     const mi = qs('#multi-input-container');
     mi.classList.remove('hidden');
     mi.innerHTML = prob.multiInput.map((svg, i) => `
@@ -230,7 +230,7 @@ function refreshGameProgress() {
     `).join('');
     mi.querySelector('.place-input').focus();
   } else {
-    qs('.answer-wrapper').classList.remove('hidden');
+    qs('.answer-wrapper').style.display = '';
     qs('#multi-input-container').classList.add('hidden');
   }
 
