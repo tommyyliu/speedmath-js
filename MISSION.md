@@ -1,36 +1,28 @@
 # Speed Math — Mission
 
 ## Vision
+Build a math game where understanding comes first and fluency follows:
+- kids can learn by interacting with the problems directly,
+- then chase mastery through focused speed challenges.
 
-A math practice app where the problems teach themselves.
+## Product Shape
+Speed Math is organized around `Zones`:
+- `Scaffold lessons`: teach concepts with visuals and guided structure.
+- `Castle lessons`: replayable mastery runs where students push personal bests.
+
+This creates two valid paths:
+- warm up gradually through scaffolds,
+- or practice mastery directly once ready.
 
 ## Principles
+- `Self-scaffolded`: every concept starts concrete and understandable without prior instruction.
+- `Concrete -> Abstract`: diagrams and grouping first, symbols and compression next.
+- `Kid-first language`: prompts stay simple; terminology is introduced only when needed.
+- `Fluency by time`: stars reflect speed after comprehension, with harder top tiers.
+- `Practice without punishment`: mistakes are part of iteration, not failure states.
 
-**Self-scaffolded.** Each concept starts with a level where the answer is
-visible in the problem. The structure of the exercise IS the lesson. A child
-who has never been taught counting can open "Blocks Intro" and discover that
-digits map to quantities — no instructions needed. Harder levels remove the
-scaffolding gradually, not all at once.
-
-**Concept-focused, not problem-type-focused.** We organize around ideas kids
-need to internalize (quantity, place value, grouping, area as covering), not
-around mechanical operations (addition, multiplication). A concept may span
-several operations; an operation may appear in several concepts. The question
-is always "what understanding are we building?" not "what procedure are we
-drilling?"
-
-**Intuition over procedure.** The goal is number sense — a feel for how
-numbers behave — not rote execution of algorithms. Diagrams, visual patterns,
-and carefully ordered progressions should make the "why" obvious before the
-"how" is ever needed. A kid who finishes a level should think "of course
-that's how it works," not "I memorized the steps."
-
-## What this means in practice
-
-- Every new concept should have an intro level that a beginner can complete
-  without any prior teaching.
-- Levels within a concept should form a clear progression from concrete
-  (visual, countable, labeled) to abstract (symbolic, fast).
-- Speed only matters once understanding is in place. The star thresholds on
-  intro levels should be generous.
-- When in doubt, add a simpler level before adding a harder one.
+## Current Focus
+- Keep improving visual clarity and consistency across bases and place-value models.
+- Finalize stronger progression from Bigger Numbers into Addition.
+- Implement zone-level Castle loops as the main long-term mastery surface.
+- Tune thresholds lesson-by-lesson (no global curve hacks).

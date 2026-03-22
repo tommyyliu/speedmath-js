@@ -2,9 +2,9 @@
  * main.js — UI layer: screen routing, event wiring, rendering.
  */
 
-import { generators, getGenerator, operations, categories, archiveCategories } from './generators.js?v=20260220-9';
-import { saveRun, getRecords, getAllBests }      from './records.js?v=20260220-9';
-import { Game }                                  from './game.js?v=20260220-9';
+import { generators, getGenerator, operations, categories, archiveCategories } from './generators.js?v=20260220-12';
+import { saveRun, getRecords, getAllBests }      from './records.js?v=20260220-12';
+import { Game }                                  from './game.js?v=20260220-12';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 

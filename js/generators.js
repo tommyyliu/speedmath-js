@@ -302,9 +302,321 @@ function tenRowsSVG(total) {
   </svg>`;
 }
 
+function drawUnitRow(count, x, y, size, gap, fill, stroke) {
+  return Array.from({ length: count }, (_, i) => {
+    const px = x + i * (size + gap);
+    return `<rect x="${px}" y="${y}" width="${size}" height="${size}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>`;
+  }).join('');
+}
+
+function combineCountingSVG(a, b) {
+  const size = 46;
+  const gap = 8;
+  const pad = 20;
+  const midGap = 120;
+  const wA = a * size + (a - 1) * gap;
+  const wB = b * size + (b - 1) * gap;
+  const totalW = wA + midGap + wB;
+  const width = Math.max(820, totalW + pad * 2);
+  const height = 190;
+  const y = 78;
+  const startX = (width - totalW) / 2;
+  const xA = startX;
+  const xB = startX + wA + midGap;
+  const plusX = startX + wA + midGap / 2;
+
+  return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="max-width:min(1220px,98vw);max-height:280px">
+    <rect x="${startX - 12}" y="${y - 12}" width="${totalW + 24}" height="${size + 24}" rx="12" fill="none" stroke="#2a2a50" stroke-width="1.4"/>
+    ${drawUnitRow(a, xA, y, size, gap, 'rgba(240,101,41,0.26)', '#f06529')}
+    <text x="${plusX}" y="${y + size / 2 + 5}" text-anchor="middle" font-size="62" font-weight="700" fill="#6868a0">+</text>
+    ${drawUnitRow(b, xB, y, size, gap, '#6868a0', '#4f4f84')}
+  </svg>`;
+}
+
+function makeATenSVG(a, b) {
+  const total = a + b;
+  const size = 46;
+  const gap = 8;
+  const pad = 20;
+  const rowW = total * size + (total - 1) * gap + 28;
+  const width = Math.max(980, rowW + pad * 2 + 20);
+  const height = 250;
+  const y = 150;
+  const startX = Math.floor((width - rowW) / 2);
+  const groupW = 10 * size + 9 * gap;
+  const leftovers = total - 10;
+  const tenCardX = startX + groupW + 72;
+  const tenCardY = 44;
+  const tenCell = 15;
+  const tenGap = 4;
+  const tenGridW = 5 * tenCell + 4 * tenGap;
+  const tenGridH = 2 * tenCell + tenGap;
+  const tenGridX = tenCardX + (152 - tenGridW) / 2;
+  const tenGridY = tenCardY + 34;
+
+  const blocks = Array.from({ length: total }, (_, i) => {
+    const x = startX + i * (size + gap);
+    const fill = i < a ? 'rgba(240,101,41,0.28)' : '#6868a0';
+    const stroke = i < a ? '#f06529' : '#4f4f84';
+    return `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>`;
+  }).join('');
+
+  const tenCells = Array.from({ length: 10 }, (_, i) => {
+    const col = i % 5;
+    const row = Math.floor(i / 5);
+    const x = tenGridX + col * (tenCell + tenGap);
+    const y = tenGridY + row * (tenCell + tenGap);
+    return `<rect x="${x}" y="${y}" width="${tenCell}" height="${tenCell}" rx="2.5" fill="#6868a0" stroke="#4f4f84" stroke-width="1.1"/>`;
+  }).join('');
+
+  return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="max-width:min(1280px,98vw);max-height:340px">
+    <text x="${startX + groupW / 2}" y="26" text-anchor="middle" font-size="24" font-weight="700" fill="#f06529">Trade these 10 ones</text>
+    <rect x="${startX - 7}" y="${y - 7}" width="${groupW + 14}" height="${size + 14}" rx="10" fill="none" stroke="#f06529" stroke-width="2.2" stroke-dasharray="8 5"/>
+
+    <path d="M ${startX + groupW - 8} ${y - 22} Q ${tenCardX - 18} ${y - 38} ${tenCardX + 8} ${tenCardY + 74}" fill="none" stroke="#f06529" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="${tenCardX}" y="${tenCardY}" width="152" height="92" rx="12" fill="rgba(240,101,41,0.13)" stroke="#f06529" stroke-width="1.8"/>
+    <text x="${tenCardX + 76}" y="${tenCardY + 23}" text-anchor="middle" font-size="22" font-weight="800" fill="#f06529">1 ten</text>
+    ${tenCells}
+
+    ${leftovers > 0 ? `<text x="${startX + groupW + 24 + (leftovers * (size + gap) - gap) / 2}" y="136" text-anchor="middle" font-size="20" font-weight="700" fill="#6868a0">${leftovers} ones left</text>` : ''}
+    ${blocks}
+  </svg>`;
+}
+
+function columnAddGuideSVG(a, b, showCarryHint = true) {
+  const onesA = a % 10;
+  const onesB = b % 10;
+  const tensA = Math.floor(a / 10);
+  const tensB = Math.floor(b / 10);
+  const carry = Math.floor((onesA + onesB) / 10);
+  const width = 640;
+  const height = 330;
+  const tensX = 272;
+  const onesX = 372;
+  const yHead = 44;
+  const yCarry = 92;
+  const yTop = 152;
+  const yBottom = 204;
+  const yLine = 220;
+
+  return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="max-width:min(940px,96vw);max-height:430px">
+    <text x="${tensX}" y="${yHead}" text-anchor="middle" font-size="28" font-weight="700" fill="#6868a0">10s</text>
+    <text x="${onesX}" y="${yHead}" text-anchor="middle" font-size="28" font-weight="700" fill="#6868a0">1s</text>
+
+    ${showCarryHint && carry > 0 ? `<circle cx="${tensX}" cy="${yCarry - 10}" r="16" fill="rgba(240,101,41,0.16)" stroke="#f06529" stroke-width="1.8"/>
+    <text x="${tensX}" y="${yCarry - 4}" text-anchor="middle" font-size="24" font-weight="800" fill="#f06529">${carry}</text>
+    <path d="M ${onesX - 10} ${yTop - 16} Q ${onesX - 48} ${yCarry - 42} ${tensX + 18} ${yCarry - 12}" fill="none" stroke="#f06529" stroke-width="2.2" stroke-linecap="round"/>` : ''}
+
+    <text x="${tensX}" y="${yTop}" text-anchor="middle" font-size="54" font-weight="800" fill="#ededff">${tensA}</text>
+    <text x="${onesX}" y="${yTop}" text-anchor="middle" font-size="54" font-weight="800" fill="#ededff">${onesA}</text>
+
+    <text x="${tensX - 76}" y="${yBottom}" text-anchor="middle" font-size="58" font-weight="700" fill="#6868a0">+</text>
+    <text x="${tensX}" y="${yBottom}" text-anchor="middle" font-size="54" font-weight="800" fill="#ededff">${tensB}</text>
+    <text x="${onesX}" y="${yBottom}" text-anchor="middle" font-size="54" font-weight="800" fill="#ededff">${onesB}</text>
+
+    <line x1="${tensX - 48}" y1="${yLine}" x2="${onesX + 48}" y2="${yLine}" stroke="#6868a0" stroke-width="4" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function hasAnyCarry(a, b) {
+  let x = a;
+  let y = b;
+  let carry = 0;
+  while (x > 0 || y > 0) {
+    const sum = (x % 10) + (y % 10) + carry;
+    if (sum >= 10) return true;
+    carry = sum >= 10 ? 1 : 0;
+    x = Math.floor(x / 10);
+    y = Math.floor(y / 10);
+  }
+  return false;
+}
+
+function pickCarryIntroPair() {
+  for (let i = 0; i < 300; i++) {
+    const a = randInt(14, 88);
+    const b = randInt(13, 88);
+    const onesCarry = (a % 10) + (b % 10) >= 10;
+    const tensNoCarryOut = Math.floor(a / 10) + Math.floor(b / 10) + 1 <= 9;
+    if (onesCarry && tensNoCarryOut) return [a, b];
+  }
+  return [47, 35];
+}
+
+function pickNoCarryPair() {
+  for (let i = 0; i < 300; i++) {
+    const a = randInt(14, 88);
+    const b = randInt(12, 88);
+    const onesNoCarry = (a % 10) + (b % 10) < 10;
+    const tensNoCarry = Math.floor(a / 10) + Math.floor(b / 10) <= 9;
+    if (onesNoCarry && tensNoCarry) return [a, b];
+  }
+  return [32, 47];
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // GENERATORS
 // ═══════════════════════════════════════════════════════════════════════════
+
+const additionCombineIntro = {
+  id: 'addition-combine-intro',
+  operation: 'Addition',
+  name: 'Combine Counting',
+  inputMode: 'numeric',
+  count: 10,
+  ordered: true,
+  thresholds: [5000, 8300, 12900, 19500],
+  pool() {
+    const pairs = [
+      [2, 2], [3, 2], [4, 2], [3, 3], [4, 3],
+      [5, 3], [5, 4], [6, 4], [7, 4], [8, 4],
+    ];
+    return pairs.map(([a, b]) => ({
+      question: `${a} + ${b}`,
+      prompt: 'Count both groups. How many altogether?',
+      answer: a + b,
+      html: combineCountingSVG(a, b),
+    }));
+  },
+  generate() { return randItem(this.pool()); },
+};
+
+const additionNoCarry = {
+  id: 'addition-no-carry',
+  operation: 'Addition',
+  name: 'Add Without Carrying',
+  inputMode: 'numeric',
+  count: 10,
+  thresholds: [2400, 4000, 6500, 9800],
+  generate() {
+    const [a, b] = pickNoCarryPair();
+
+    return {
+      question: `${a} + ${b}`,
+      prompt: 'Line up 10s and 1s. Add each column.',
+      answer: a + b,
+      multiInput: [placeInputIcon(10, 1), placeInputIcon(10, 0)],
+      html: columnAddGuideSVG(a, b, false),
+    };
+  },
+};
+
+const additionMakeATen = {
+  id: 'addition-make-a-ten',
+  operation: 'Addition',
+  name: 'Make A Ten (Carry)',
+  inputMode: 'numeric',
+  count: 10,
+  thresholds: [3600, 6100, 9400, 14200],
+  generate() {
+    let a = 0;
+    let b = 0;
+    do {
+      a = randInt(2, 9);
+      b = randInt(2, 9);
+    } while (a + b < 10);
+
+    return {
+      question: `${a} + ${b}`,
+      prompt: 'Make a group of 10, then add the rest.',
+      answer: a + b,
+      html: makeATenSVG(a, b),
+    };
+  },
+};
+
+const additionColumnCarryIntro = {
+  id: 'addition-column-carry-intro',
+  operation: 'Addition',
+  name: 'Column Carry Intro',
+  inputMode: 'numeric',
+  count: 10,
+  ordered: true,
+  thresholds: [5200, 8400, 12600, 18800],
+  pool() {
+    const problems = [];
+    const seen = new Set();
+    while (problems.length < 10) {
+      const [a, b] = pickCarryIntroPair();
+      const key = `${a}+${b}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const scaffolded = problems.length < 6;
+      problems.push({
+        question: `${a} + ${b}`,
+        prompt: scaffolded
+          ? 'Fill the 10s box, then the 1s box.'
+          : 'Now solve it and type the whole answer.',
+        answer: a + b,
+        multiInput: scaffolded ? [placeInputIcon(10, 1), placeInputIcon(10, 0)] : undefined,
+        html: columnAddGuideSVG(a, b, true),
+      });
+    }
+    return problems;
+  },
+  generate() { return randItem(this.pool()); },
+};
+
+function makeAdditionDigitPractice(id, name, digits, thresholds, carryChance) {
+  const [min, max] = digitRange(digits);
+  return {
+    id,
+    operation: 'Addition',
+    name,
+    inputMode: 'numeric',
+    count: 10,
+    thresholds,
+    generate() {
+      const wantsCarry = Math.random() < carryChance;
+      for (let tries = 0; tries < 500; tries++) {
+        const a = randInt(min, max);
+        const b = randInt(min, max);
+        if (hasAnyCarry(a, b) === wantsCarry) {
+          return {
+            question: `${a} + ${b}`,
+            answer: a + b,
+          };
+        }
+      }
+      const a = randInt(min, max);
+      const b = randInt(min, max);
+      return { question: `${a} + ${b}`, answer: a + b };
+    },
+  };
+}
+
+const addition1d = makeAdditionDigitPractice(
+  'addition-1d-plus-1d',
+  '1 Digit + 1 Digit',
+  1,
+  [1400, 2300, 3600, 5600],
+  0.25,
+);
+
+const addition2d = makeAdditionDigitPractice(
+  'addition-2d-plus-2d',
+  '2 Digit + 2 Digit',
+  2,
+  [2100, 3500, 5400, 8200],
+  0.45,
+);
+
+const addition3d = makeAdditionDigitPractice(
+  'addition-3d-plus-3d',
+  '3 Digit + 3 Digit',
+  3,
+  [2700, 4400, 6800, 10200],
+  0.65,
+);
+
+const addition4d = makeAdditionDigitPractice(
+  'addition-4d-plus-4d',
+  '4 Digit + 4 Digit',
+  4,
+  [3200, 5200, 8100, 12000],
+  0.8,
+);
 
 const base4ExponentIntro = {
   id: 'base4-exponent-intro',
@@ -313,7 +625,7 @@ const base4ExponentIntro = {
   inputMode: 'numeric',
   count: 14,
   ordered: true,
-  thresholds: [4500, 7000, 11000, 17000],
+  thresholds: [3600, 6300, 10500, 17000],
   pool() {
     const powers = [1, 2, 3, 4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 0];
     return powers.map(pwr => ({
@@ -332,7 +644,7 @@ const base4PlaceValueWrite = {
   name: 'Write Place Values (4s)',
   inputMode: 'numeric',
   count: 10,
-  thresholds: [5000, 8000, 13000, 20000],
+  thresholds: [4000, 7200, 12400, 20000],
   generate() {
     const digits = [randInt(1, 3), randInt(0, 3), randInt(0, 3)];
     return {
@@ -352,7 +664,7 @@ const labeledBases = {
   name: 'Labeled Bases',
   inputMode: 'numeric',
   count: 10,
-  thresholds: [5000, 8000, 13000, 20000],
+  thresholds: [4000, 7200, 12400, 20000],
   generate() {
     const b = randInt(3, 9);
     const digits = [randInt(1, b - 1), randInt(0, b - 1)];
@@ -373,7 +685,7 @@ const buildNumberBase4 = {
   name: 'Build Number (4s)',
   inputMode: 'numeric',
   count: 10,
-  thresholds: [5200, 8200, 12500, 19000],
+  thresholds: [4200, 7400, 11900, 19000],
   generate() {
     const digits = [randInt(1, 3), randInt(0, 3), randInt(0, 3)];
     return {
@@ -392,7 +704,7 @@ const buildNumberManyBases = {
   name: 'Build Number (Many Bases)',
   inputMode: 'numeric',
   count: 10,
-  thresholds: [6200, 9200, 14000, 21000],
+  thresholds: [5000, 8300, 13400, 21000],
   generate() {
     const b = randInt(2, 9);
     const places = randInt(2, 3);
@@ -414,7 +726,7 @@ const base10Count50 = {
   inputMode: 'numeric',
   count: 10,
   ordered: true,
-  thresholds: [4200, 6500, 9800, 14500],
+  thresholds: [3400, 5900, 9400, 14500],
   generate() {
     const total = randInt(0, 50);
     return {
@@ -445,13 +757,13 @@ function labeledBlocksSVG(n) {
 }
 
 const countBlocksIntro = {
-  id: 'count-blocks-intro', operation: 'Counting', name: 'Blocks Intro', inputMode: 'numeric', count: 10, ordered: true, thresholds: [3000, 5000, 8000, 12000],
+  id: 'count-blocks-intro', operation: 'Counting', name: 'Blocks Intro', inputMode: 'numeric', count: 10, ordered: true, thresholds: [2500, 4500, 7600, 12000],
   pool() { return Array.from({length:10}, (_, n) => ({ question: `${n} blocks`, prompt: 'How many blocks?', answer: n, html: labeledBlocksSVG(n) })); },
   generate() { const n = randInt(0,9); return { question: `${n} blocks`, prompt: 'How many blocks?', answer: n, html: labeledBlocksSVG(n) }; }
 };
 
 const countBlocks09 = {
-  id: 'count-blocks-09', operation: 'Counting', name: 'Blocks 0–9', inputMode: 'numeric', count: 10, thresholds: [2000, 3000, 4500, 7000],
+  id: 'count-blocks-09', operation: 'Counting', name: 'Blocks 0–9', inputMode: 'numeric', count: 10, thresholds: [1600, 2700, 4300, 7000],
   pool() { return Array.from({length:10}, (_, n) => ({ question: `${n} blocks`, prompt: 'How many blocks?', answer: n, html: blocksSVG(n) })); },
   generate() { const n = randInt(0,9); return { question: `${n} blocks`, prompt: 'How many blocks?', answer: n, html: blocksSVG(n) }; }
 };
@@ -470,13 +782,13 @@ function groupingPool(mode, labelGroups, labelRemainder = false) {
   return problems;
 }
 
-const groupsIntro = { id: 'groups-intro', operation: 'Grouping', name: 'Groups Intro', inputMode: 'numeric', count: 10, thresholds: [3000, 5000, 8000, 12000], pool() { return groupingPool('groups', true); }, generate() { return randItem(this.pool()); } };
-const groupsCount = { id: 'groups-count', operation: 'Grouping', name: 'Count the Groups', inputMode: 'numeric', count: 10, thresholds: [2500, 4000, 6000, 9000], pool() { return groupingPool('groups', false); }, generate() { return randItem(this.pool()); } };
-const groupsRemainderIntro = { id: 'groups-remainder-intro', operation: 'Grouping', name: 'Left Over Intro', inputMode: 'numeric', count: 10, thresholds: [3000, 5000, 8000, 12000], pool() { return groupingPool('remainder', false, true); }, generate() { return randItem(this.pool()); } };
-const groupsRemainder = { id: 'groups-remainder', operation: 'Grouping', name: 'Left Over', inputMode: 'numeric', count: 10, thresholds: [2500, 4000, 6000, 9000], pool() { return groupingPool('remainder', false); }, generate() { return randItem(this.pool()); } };
+const groupsIntro = { id: 'groups-intro', operation: 'Grouping', name: 'Groups Intro', inputMode: 'numeric', count: 10, thresholds: [2500, 4500, 7600, 12000], pool() { return groupingPool('groups', true); }, generate() { return randItem(this.pool()); } };
+const groupsCount = { id: 'groups-count', operation: 'Grouping', name: 'Count the Groups', inputMode: 'numeric', count: 10, thresholds: [2000, 3600, 5700, 9000], pool() { return groupingPool('groups', false); }, generate() { return randItem(this.pool()); } };
+const groupsRemainderIntro = { id: 'groups-remainder-intro', operation: 'Grouping', name: 'Left Over Intro', inputMode: 'numeric', count: 10, thresholds: [2500, 4500, 7600, 12000], pool() { return groupingPool('remainder', false, true); }, generate() { return randItem(this.pool()); } };
+const groupsRemainder = { id: 'groups-remainder', operation: 'Grouping', name: 'Left Over', inputMode: 'numeric', count: 10, thresholds: [2000, 3600, 5700, 9000], pool() { return groupingPool('remainder', false); }, generate() { return randItem(this.pool()); } };
 
-const ungroupedCount = { id: 'ungrouped-count', operation: 'Grouping', name: 'Group Them', inputMode: 'numeric', count: 10, thresholds: [4000, 6000, 9000, 14000], pool() { return groupingPool('groups', false); }, generate() { return randItem(this.pool()); } };
-const ungroupedRemainder = { id: 'ungrouped-remainder', operation: 'Grouping', name: 'Find the Remainder', inputMode: 'numeric', count: 10, thresholds: [4000, 6000, 9000, 14000], pool() { return groupingPool('remainder', false); }, generate() { return randItem(this.pool()); } };
+const ungroupedCount = { id: 'ungrouped-count', operation: 'Grouping', name: 'Group Them', inputMode: 'numeric', count: 10, thresholds: [3200, 5400, 8600, 14000], pool() { return groupingPool('groups', false); }, generate() { return randItem(this.pool()); } };
+const ungroupedRemainder = { id: 'ungrouped-remainder', operation: 'Grouping', name: 'Find the Remainder', inputMode: 'numeric', count: 10, thresholds: [3200, 5400, 8600, 14000], pool() { return groupingPool('remainder', false); }, generate() { return randItem(this.pool()); } };
 
 // ═══════════════════════════════════════════════════════════════════════════
 // EXPORTS
@@ -497,6 +809,14 @@ export const generators = [
   buildNumberBase4,
   buildNumberManyBases,
   base10Count50,
+  additionCombineIntro,
+  additionNoCarry,
+  additionMakeATen,
+  additionColumnCarryIntro,
+  addition1d,
+  addition2d,
+  addition3d,
+  addition4d,
 ];
 
 export const operations = [...new Set(generators.map(g => g.operation))];
@@ -504,6 +824,7 @@ export const categories = [
   { name: 'Counting',         ops: ['Counting'] },
   { name: 'Grouping',         ops: ['Grouping'] },
   { name: 'Bigger Numbers',   ops: ['Bigger Numbers'] },
+  { name: 'Addition',         ops: ['Addition'] },
 ];
 export const archiveCategories = [];
 export function getGenerator(id) { return generators.find(g => g.id === id) ?? null; }

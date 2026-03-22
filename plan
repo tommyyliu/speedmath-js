@@ -1,0 +1,234 @@
+Plan from LM Arena Anonymous Model(beluga-0213-1)
+Here’s how I would build it, end-to-end.
+
+---
+
+## **Core Philosophy (The North Star)**
+
+**"Make math feel like a video game speedrun, not a test."**
+
+Everything flows from that:
+
+- **Speed is the only score.** Not points, not streaks, not levels. Just: *how fast can you finish this set?*
+- **Correctness is assumed.** You can always eventually get it right. The only variable is time.
+- **The system is invisible.** Users never see explanations, hints, or difficulty labels. They just see: *new challenge → faster → new challenge.*
+- **Continuity over cliffs.** There is no "level 10" wall. There is only: *shave 0.5 seconds off your last run.*
+
+---
+
+## **Key Principles (Non-Negotiable)**
+
+1. **No visible countdown timers.** Ever. Time is silent until the set ends.
+2. **Stars = set completion time, not per-question speed.** 10 problems, one timer.
+3. **Retry until correct, zero penalty.** Wrong answers are just iterations.
+4. **Numeric-only input.** No enter, no arrows, no UI friction.
+5. **Gate on fluency, not accuracy.** You unlock the next skill when you hit a time threshold, not when you get 10/10 correct.
+6. **Self-scaffolding via micro-steps.** Each "skill" is actually 5–8 invisible sub-skills. The user only notices the game getting slightly smoother.
+7. **Invisible interleaving.** 2 out of every 5 problems are review from 2–3 skills ago. If speed drops, you silently step back.
+
+---
+
+## **App Mechanics (What It Looks Like)**
+
+### **The Core Loop (30 seconds)**
+
+1. **Problem appears.** Large, centered, no distractions.
+   - Example: `8 + 5 =`
+2. **User types answer.** No submit button. App detects when they stop typing (or they tap space).
+3. **Immediate feedback.**
+   - Correct: Problem fades, next appears instantly.
+   - Wrong: Answer shakes subtly, they retype. No message, no sound.
+4. **After 10 problems:** Set ends. Star rating appears.
+   - 3 stars: < 15 seconds
+   - 2 stars: 15–20 seconds
+   - 1 star: 20–25 seconds
+   - 0 stars: > 25 seconds
+5. **Next set button appears.** No other UI.
+
+### **The Star Screen (Post-Run)**
+
+- Large star rating (3, 2, 1, 0)
+- Set time: `18.4s`
+- Personal best: `Best: 17.9s` (faint gray)
+- A tiny ghost bar showing your last 3 runs
+- **No praise text.** No "Great job!" Just numbers.
+
+### **Progression Map (The "World")**
+
+Instead of levels, think *zones*:
+
+- **Zone 1: Dots** (Counting & Subitizing)
+- **Zone 2: Groups** (Making 5, Making 10)
+- **Zone 3: Teen Numbers** (10 + __)
+- **Zone 4: Within 20** (All addition facts)
+- **Zone 5: Place Value** (Adding tens, ones)
+- **Zone 6: Multi-Digit** (No regrouping → with regrouping)
+
+Each zone has 20–30 micro-sets. The user sees: *"Zone 1: 12/30"* but no skill names.
+
+---
+
+## **The Progression Ladder (Micro-Skills)**
+
+This is where self-scaffolding lives. Each line is one 10-problem set.
+
+### **Zone 1: Dots (Subitizing → Counting)**
+
+1. 1–3 dots, scattered
+2. 1–3 dots, canonical (dice patterns)
+3. 4–5 dots, scattered
+4. 4–5 dots, canonical
+5. 6–7 dots, scattered
+6. 6–7 dots, canonical
+7. 8–9 dots, scattered
+8. 8–9 dots, canonical
+9. 10 dots, scattered
+10. 10 dots, canonical (full 10-frame)
+11. 5 + 2 dots (grouped)
+12. 5 + 3 dots (grouped)
+13. 5 + 4 dots (grouped)
+14. 6 + 4 dots (grouped)
+15. 7 + 3 dots (grouped)
+16. 8 + 2 dots (grouped)
+17. 9 + 1 dots (grouped)
+18. 10 + 1 dots (grouped)
+19. 10 + 2 dots (grouped)
+20. 10 + 3 dots (grouped)
+
+**Speed thresholds:** 3 stars = < 8s for early sets, < 12s for later.
+
+### **Zone 2: Groups (Making 10)**
+
+1. `5 + 5 =`
+2. `6 + 4 =`
+3. `7 + 3 =`
+4. `8 + 2 =`
+5. `9 + 1 =`
+6. `5 + 6 =` (introduce near-doubles)
+7. `4 + 7 =`
+8. `3 + 8 =`
+9. `2 + 9 =`
+10. `10 + 5 =`
+11. `10 + 6 =`
+12. `10 + 7 =`
+13. `10 + 8 =`
+14. `10 + 9 =`
+15. `5 + 8 =` (make 10 + 3)
+16. `6 + 7 =` (make 10 + 3)
+17. `7 + 6 =`
+18. `8 + 5 =`
+19. `9 + 4 =`
+20. `9 + 5 =`
+
+**Speed thresholds:** 3 stars = < 10s (all should be < 1s per problem)
+
+### **Zone 3: Teen Numbers (Place Value Seed)**
+
+1. `10 + 3 =`
+2. `10 + 5 =`
+3. `10 + 7 =`
+4. `10 + 9 =`
+5. `13 + 2 =`
+6. `15 + 3 =`
+7. `17 + 1 =`
+8. `19 + 0 =`
+9. `12 + 5 =`
+10. `14 + 4 =`
+11. `16 + 3 =`
+12. `18 + 2 =`
+13. `11 + 8 =`
+14. `13 + 7 =`
+15. `15 + 5 =`
+16. `17 + 3 =`
+17. `19 + 1 =`
+18. `12 + 9 =`
+19. `14 + 8 =`
+20. `16 + 7 =`
+
+**Speed thresholds:** 3 stars = < 12s
+
+### **Zone 4: Within 20 (Full Fluency)**
+
+This is where you silently interleave old skills (2 sets ago: teen numbers, 3 sets ago: groups).
+
+1. `7 + 8 =`
+2. `9 + 6 =`
+3. `8 + 7 =`
+4. `6 + 9 =`
+5. `5 + 9 =`
+6. `7 + 9 =`
+7. `8 + 9 =`
+8. `9 + 9 =`
+9. `7 + 7 =`
+10. `8 + 8 =`
+... (all 36 facts, but only 10 per set, randomized)
+
+**Speed thresholds:** 3 stars = < 12s (must be < 1s per fact)
+
+### **Zone 5: Place Value (Tens & Ones)**
+
+1. `20 + 3 =`
+2. `30 + 5 =`
+3. `40 + 7 =`
+4. `50 + 9 =`
+5. `23 + 4 =`
+6. `35 + 5 =`
+7. `47 + 2 =`
+8. `59 + 1 =`
+9. `20 + 20 =`
+10. `30 + 30 =`
+... (no regrouping yet)
+
+### **Zone 6: Multi-Digit (With Regrouping)**
+
+Same structure, but now:
+- `28 + 5 =`
+- `39 + 7 =`
+- `45 + 8 =`
+
+The micro-steps are invisible: you start with problems that *almost* regroup, then ones that do, then ones that cross tens boundaries, etc.
+
+---
+
+## **Anti-Gaming Safeguards**
+
+1. **Speed without understanding is impossible.** If they spam random numbers, they’ll never hit the time threshold. You can’t brute-force 1s/problem.
+2. **Invisible interleaving catches gaps.** If they memorized `7+8` but don’t understand grouping, they’ll slow down on `7+9` and old teen number problems.
+3. **No external rewards.** No badges, no leaderboards. The only status is your personal best time.
+4. **Auto-step-back.** If accuracy on a set drops below 80%, the next set is silently one micro-step easier. They never know they were "demoted."
+
+---
+
+## **The Monetization Model (If Needed)**
+
+- **Free:** 3 zones, 5 sets per day
+- **Paid:** $5/month for unlimited access
+- **No ads.** No data tracking. No social features.
+
+The value prop is pure: *get fluent, fast.*
+
+---
+
+## **The First 3 Weeks of Development**
+
+**Week 1:** Build the SpeedMath engine. One input field, silent timer, star screen, ghost bar. No progression, just random `+` facts within 20.
+
+**Week 2:** Add Zone 1 (dots) with 10 micro-sets. Tune thresholds. Test with kids.
+
+**Week 3:** Add invisible interleaving. Add auto-step-back. Polish the star screen.
+
+Ship it. Iterate.
+
+---
+
+## **The One Metric That Matters**
+
+**Average seconds per problem, per micro-skill.**
+
+If a user’s time on `7+8` drops from 2.1s to 0.9s over 5 runs, you have proof that intuition formed.
+
+Everything else is noise.
+
+---
+
+This is the entire plan. Build the engine, design the micro-steps, trust the speed, and stay invisible.
